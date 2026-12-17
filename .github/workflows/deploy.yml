@@ -1,0 +1,34 @@
+name: Deploy to VPS
+
+# Déclenche le workflow à chaque push sur main, ou manuellement depuis l'onglet Actions
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+# Empêche deux déploiements en parallèle (le 2e attend la fin du 1er sans l'interrompre)
+concurrency:
+  group: deploy-vps
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # Machine GitHub qui exécute le workflow
+    runs-on: ubuntu-latest
+
+    steps:
+      # Se connecte en SSH au VPS via une version figée (évite les changements imprévus de @master)
+      - name: Deploy on VPS via SSH
+        uses: appleboy/ssh-action@v1.2.3
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          port: ${{ secrets.SSH_PORT }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_KEY }}
+          # Fait échouer le job (rouge) dès qu'une commande du script renvoie une erreur
+          script_stop: true
+          # Se place dans le dossier du repo sur le VPS et lance deploy.sh
+          script: |
+            cd "${{ secrets.APP_DIR }}"
+            bash deploy.sh
